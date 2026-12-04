@@ -1,7 +1,6 @@
-import { column } from "@prisma/orm-postgres/components/codec";
-import type { SqlControlExtensionDescriptor } from "@prisma/orm-postgres/family/control";
-import type { SqlRuntimeExtensionDescriptor } from "@prisma/orm-postgres/family-runtime";
-import { pgText } from "@prisma/orm-postgres/target/data-types";
+import type { SqlControlExtensionDescriptor } from "@prisma/orm-family-sql/family/control";
+import type { SqlRuntimeExtensionDescriptor } from "@prisma/orm-family-sql/runtime";
+import { column } from "@prisma/orm-framework/components/codec";
 import type { CodecTypes } from "../exports/codec-types";
 import {
 	ZOD_CODEC_ID,
@@ -38,24 +37,13 @@ export function createZodExtension<
 		familyId: "sql",
 		targetId: "postgres",
 		version: "0.1.0",
-		capabilities: {},
 		authoring: {
 			type: {
-				zod: {
-					Json: {
-						kind: "typeConstructor",
-						args: [{ kind: "value", dataType: pgText.id, name: "key" }],
-						output: {
-							codecId: ZOD_CODEC_ID,
-							nativeType: ZOD_NATIVE_TYPE,
-							typeParams: {
-								key: { kind: "arg", index: 0 },
-								module: reference.module,
-								export: reference.export,
-							},
-						},
-					},
-				},
+				// One constructor per schema, named by its key, which it fixes: since Prisma
+				// 8.0.0-rc.26 a type constructor may map an argument only onto a parameter of
+				// its data type, and `key` is the codec's own (pg/jsonb declares none). PSL
+				// takes one qualifier, so it is written `zod.Profile`.
+				zod: schemaConstructors(registered, reference),
 			},
 		},
 		types: {
@@ -121,5 +109,42 @@ export function createZodExtension<
 				{ key, module: reference.module, export: reference.export },
 			);
 		},
+	};
+}
+
+function schemaConstructors<
+	const Schemas extends Readonly<Record<string, ZodSchema>>,
+>(
+	schemas: Schemas,
+	reference: { readonly module: string; readonly export: string },
+) {
+	const constructors: Record<string, unknown> = Object.create(null);
+	for (const key of Object.keys(schemas)) {
+		constructors[key] = Object.freeze({
+			kind: "typeConstructor",
+			output: {
+				codecId: ZOD_CODEC_ID,
+				nativeType: ZOD_NATIVE_TYPE,
+				typeParams: {
+					key,
+					module: reference.module,
+					export: reference.export,
+				},
+			},
+		});
+	}
+	return Object.freeze(constructors) as {
+		readonly [Key in keyof Schemas & string]: {
+			readonly kind: "typeConstructor";
+			readonly output: {
+				readonly codecId: typeof ZOD_CODEC_ID;
+				readonly nativeType: typeof ZOD_NATIVE_TYPE;
+				readonly typeParams: {
+					readonly key: Key;
+					readonly module: string;
+					readonly export: string;
+				};
+			};
+		};
 	};
 }

@@ -1,4 +1,4 @@
-import { pgJsonb } from "@prisma/orm-postgres/target/data-types";
+import { pgJsonb } from "@prisma/orm-target-postgres/target/data-types";
 import {
 	PlainDateTime,
 	zPlainDateTime,

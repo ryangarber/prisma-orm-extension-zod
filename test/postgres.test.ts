@@ -49,16 +49,16 @@ it.skipIf(!databaseUrl)(
 				join(directory, "contract.prisma"),
 				`// use prisma-8
 types {
-  ProfileJson = zod.Json("Profile")
+  ProfileJson = zod.Profile
 }
 namespace ${schema} {
   model User {
     id String @id
-    profile zod.Json("Profile")
+    profile zod.Profile
     optional ProfileJson?
-    data zod.Json("Data")?
-    dateTime zod.Json("DateTime")?
-    date zod.Json("Date")?
+    data zod.Data?
+    dateTime zod.DateTime?
+    date zod.Date?
     @@map("users")
   }
 }
@@ -92,7 +92,7 @@ const zData = z.object({ createdAt: z.date(), unknown: z.unknown(), missing: z.s
 import { PlainDateTime, zPlainDateTime } from "temporal-zod";
 import contractJson from "./contract.json" with { type: "json" };
 const extension = createZodExtension({ Profile: defineZodSchema(z.object({ name: z.string(), age: z.string().transform(Number) })), Data: defineZodSchema(zData), DateTime: defineZodSchema(zPlainDateTime), Date: defineZodSchema(z.date()) }, { module: "./schemas", export: "SchemaTypes" });
-const db = postgres({ contract: contractFromJson(contractJson), url: process.env.ZOD_TEST_DATABASE_URL, extensions: [extension.runtime], verifyMarker: false });
+const db = postgres({ contract: contractFromJson(contractJson), url: process.env.ZOD_TEST_DATABASE_URL, extensions: [extension.runtime], verifyContractSignature: false });
 try {
   const users = db.orm[${JSON.stringify(schema)}].User;
   await users.create({ id: "one", profile: { name: "Ada", age: "36" }, optional: null, data: null, dateTime: null, date: null });

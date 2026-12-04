@@ -1,15 +1,15 @@
 import {
-	CodecImpl,
-	type DataTypeValue,
-} from "@prisma/orm-postgres/components/codec";
-import type { JsonValue } from "@prisma/orm-postgres/contract/types";
-import {
 	CastExpr,
 	type ProjectionExpr,
-} from "@prisma/orm-postgres/relational-core/ast";
-import { PostgresCodecDescriptor } from "@prisma/orm-postgres/target/codec-descriptor";
-import { postgresCodecRegistry } from "@prisma/orm-postgres/target/codecs";
-import { pgJsonb } from "@prisma/orm-postgres/target/data-types";
+} from "@prisma/orm-family-sql/relational-core/ast";
+import {
+	CodecImpl,
+	type DataTypeValue,
+} from "@prisma/orm-framework/components/codec";
+import type { JsonValue } from "@prisma/orm-framework/contract/types";
+import { PostgresCodecDescriptor } from "@prisma/orm-target-postgres/target/codec-descriptor";
+import { postgresCodecRegistry } from "@prisma/orm-target-postgres/target/codecs";
+import { pgJsonb } from "@prisma/orm-target-postgres/target/data-types";
 import { z } from "zod";
 import {
 	type $ZodType,

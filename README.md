@@ -1,11 +1,14 @@
 # Prisma 8 Zod extension
 
-Zod 4 validation and separate write/read types for PostgreSQL `jsonb` columns, based on Prisma's official Arktype extension. Currently `@prisma/orm-postgres@8.0.0-rc.25`.
+Zod 4 validation and separate write/read types for PostgreSQL `jsonb` columns, based on Prisma's official Arktype extension. Currently `@prisma/orm-postgres@8.0.0-rc.28`.
 
 ```sh
-pnpm add prisma-orm-extension-zod zod @prisma/orm-postgres@8.0.0-rc.25
-pnpm add -D @prisma/orm-toolchain@8.0.0-rc.25
+pnpm add prisma-orm-extension-zod zod @prisma/orm-postgres@8.0.0-rc.28 \
+  @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-family-sql@8.0.0-rc.28 \
+  @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28
 ```
+
+Since Prisma 8.0.0-rc.26, the extension's peer dependencies are the platform packages (`@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres`), and an application lists them beside `@prisma/orm-postgres` at the same version, as Prisma's own upgrade guide requires.
 
 ## Define schemas and register the extension
 
@@ -36,13 +39,15 @@ Register all schemas in one extension instance, using identifier-shaped keys. Sh
 
 ## Prisma DSL contract
 
-Use `zod.Json("Profile")` in a `.prisma` contract. The file must start with `// use prisma-8`. The string names a schema registered in `createZodExtension`; the extension supplies its type-map module and export automatically.
+Use `zod.<Key>`, such as `zod.Profile`, in a `.prisma` contract. The file must start with `// use prisma-8`. Each schema registered in `createZodExtension` contributes a type of its key's name; the extension supplies its type-map module and export automatically.
+
+Earlier versions wrote this as `zod.Json("Profile")`. Prisma 8.0.0-rc.26 refuses a type constructor that maps an argument onto a parameter its data type (`pg/jsonb`) does not declare, so the schema key is now the type's name instead of an argument. Replace `zod.Json("Profile")` with `zod.Profile`; the column it emits (codec and type parameters) is unchanged.
 
 ```prisma
 // use prisma-8
 model User {
   id      String @id @onCreate(uuid())
-  profile zod.Json("Profile")
+  profile zod.Profile
 
   @@map("users")
 }
@@ -59,7 +64,7 @@ export default defineConfig({
 });
 ```
 
-Prisma DSL optional fields (`zod.Json("Profile")?`) and reusable aliases in `types {}` are supported. Unknown schema keys fail during contract emission. Schemas remain in TypeScript and use the same runtime registration and write/read semantics for both contract formats.
+Prisma DSL optional fields (`zod.Profile?`) and reusable aliases in `types {}` are supported. Unknown schema keys fail during contract emission. Schemas remain in TypeScript and use the same runtime registration and write/read semantics for both contract formats.
 
 ## TypeScript contract
 
@@ -140,7 +145,7 @@ try {
 }
 ```
 
-Both the control and runtime extension must come from the same schema registration. A missing schema key fails emission; a missing runtime registration fails codec resolution. A relative type-map path is relative to **the emitted declaration file**, so adjust it if you customize the output directory.
+Both the control and runtime extension must come from the same schema registration. An unregistered schema key fails emission (`Cannot find type "zod.Missing"`); a missing runtime registration fails codec resolution. A relative type-map path is relative to **the emitted declaration file**, so adjust it if you customize the output directory.
 
 ## Write and read semantics
 
@@ -204,4 +209,4 @@ pnpm build
 ZOD_TEST_DATABASE_URL="postgresql://localhost:5432/postgres" pnpm exec vitest run test/postgres.test.ts
 ```
 
-It requires `psql` and permission to create a schema. It creates a uniquely named schema, exercises Prisma ORM writes/reads and validation using the built package, checks the stored JSONB input, and drops its schema afterward. The test creates its table directly and disables contract-marker verification for that isolated runtime; it does not test migration application or signing.
+It requires `psql` and permission to create a schema. It creates a uniquely named schema, exercises Prisma ORM writes/reads and validation using the built package, checks the stored JSONB input, and drops its schema afterward. The test creates its table directly and disables contract-signature verification for that isolated runtime; it does not test migration application or signing.

@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { typescriptContract } from "@prisma/orm-family-sql/contract-ts/config-types";
 import { defineConfig } from "@prisma/orm-postgres/config";
 import { defineContract } from "@prisma/orm-postgres/contract-builder";
-import { ok } from "@prisma/orm-postgres/utils/result";
 import { executeContractEmit } from "@prisma/orm-toolchain/cli/control-api";
 import {
 	createZodExtension,
@@ -37,7 +37,7 @@ it.each(["ts", "prisma"])(
 				`// use prisma-8
 model User {
   id String @id @onCreate(uuid())
-  profile zod.Json("Profile")
+  profile zod.Profile
   @@map("users")
 }
 `,
@@ -47,12 +47,7 @@ model User {
 					contract:
 						format === "prisma"
 							? join(directory, "contract.prisma")
-							: {
-									source: {
-										format: "typescript",
-										load: async () => ok(contract),
-									},
-								},
+							: typescriptContract(contract),
 					output: directory,
 					extensions: [extension.control],
 				}),
@@ -125,11 +120,12 @@ function extensionFor<
 }
 
 it.each([
-	['zod.Json("Missing")', false],
-	['zod.Json("toString")', false],
-	["zod.Json()", false],
-	["zod.Json(42)", false],
-	['zod.Json("Profile", "extra")', false],
+	["zod.Missing", false],
+	["zod.toString", false],
+	["zod.Profile()?", true],
+	['zod.Profile("extra")', false],
+	['zod.Json("Profile")', false],
+	["zod.Profile?", true],
 	["ProfileJson?", true],
 ] as const)("validates DSL field %s", async (fieldType, valid) => {
 	const extension = extensionFor({ Profile: defineZodSchema(Profile) });
@@ -139,7 +135,7 @@ it.each([
 			join(directory, "contract.prisma"),
 			`// use prisma-8
 types {
-  ProfileJson = zod.Json("Profile")
+  ProfileJson = zod.Profile
 }
 model User {
   id String @id

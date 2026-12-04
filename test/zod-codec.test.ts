@@ -1,4 +1,4 @@
-import { pgJsonb } from "@prisma/orm-postgres/target/data-types";
+import { pgJsonb } from "@prisma/orm-target-postgres/target/data-types";
 import { z } from "zod";
 import * as mini from "zod/mini";
 import {

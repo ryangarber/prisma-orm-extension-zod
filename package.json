@@ -39,16 +39,19 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.8",
-		"@prisma/orm-postgres": "8.0.0-rc.25",
-		"@prisma/orm-toolchain": "8.0.0-rc.25",
-		"@types/node": "^26.6.6",
+		"@biomejs/biome": "^2.6.9",
+		"@prisma/orm-family-sql": "8.0.0-rc.28",
+		"@prisma/orm-framework": "8.0.0-rc.28",
+		"@prisma/orm-postgres": "8.0.0-rc.28",
+		"@prisma/orm-target-postgres": "8.0.0-rc.28",
+		"@prisma/orm-toolchain": "8.0.0-rc.28",
+		"@types/node": "^26.6.11",
 		"temporal-zod": "0.8.0",
-		"tsdown": "^0.23.7",
+		"tsdown": "^0.23.8",
 		"typescript": "7.1.0-beta",
-		"vitest": "^5.1.1"
+		"vitest": "^5.1.2"
 	},
-	"packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975",
+	"packageManager": "pnpm@12.26.0+sha512.5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9",
 	"devEngines": {
 		"runtime": {
 			"name": "node",
@@ -61,6 +64,8 @@
 		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
-		"@prisma/orm-postgres": "8.0.0-rc.25"
+		"@prisma/orm-family-sql": "8.0.0-rc.28",
+		"@prisma/orm-framework": "8.0.0-rc.28",
+		"@prisma/orm-target-postgres": "8.0.0-rc.28"
 	}
 }
