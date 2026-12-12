@@ -810,8 +810,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@vercel/detect-agent@1.2.7':
-    resolution: {integrity: sha512-5tWaC9V+u4SHcSMKBz9FQb3Dhl/1A2lQ6QqHovu8uQeb8dTyjEevpJMANm/uQEn/usYB63fpdjWYjkJ8/bGtjA==}
+  '@vercel/detect-agent@1.2.8':
+    resolution: {integrity: sha512-UWwp3rThh2jY0vHU+acV/VlgypTiujhyhWB+O2wKJXHT+5JDqYid41wwX7Vm4zyy18UChNGkd3auMHCztXWktg==}
     engines: {node: '>=14'}
 
   '@vitest/mocker@5.1.2':
@@ -930,6 +930,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -1320,8 +1321,8 @@ packages:
     resolution: {integrity: sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==}
     engines: {node: '>=0.10.0'}
 
-  prettier@3.10.1:
-    resolution: {integrity: sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg==}
+  prettier@3.10.2:
+    resolution: {integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -1847,7 +1848,7 @@ snapshots:
     dependencies:
       '@prisma/cli-engine': 0.10.4(@prisma/management-api-sdk@1.110.0)
       '@prisma/orm-framework': 8.0.0-rc.28(typescript@7.1.0-beta)
-      '@vercel/detect-agent': 1.2.7
+      '@vercel/detect-agent': 1.2.8
       arktype: 2.2.10
       c12: 3.3.4
       clipanion: 4.0.0-rc.4(typanion@3.14.0)
@@ -1857,7 +1858,7 @@ snapshots:
       jsonc-parser: 3.3.1
       package-manager-detector: 1.10.0
       pathe: 2.0.3
-      prettier: 3.10.1
+      prettier: 3.10.2
       string-width: 8.3.0
       strip-ansi: 7.2.0
       tinyglobby: 0.2.17
@@ -2017,7 +2018,7 @@ snapshots:
   '@typescript/typescript-win32-x64@7.1.0-beta':
     optional: true
 
-  '@vercel/detect-agent@1.2.7': {}
+  '@vercel/detect-agent@1.2.8': {}
 
   '@vitest/mocker@5.1.2(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))':
     dependencies:
@@ -2336,7 +2337,7 @@ snapshots:
     dependencies:
       xtend: 4.0.2
 
-  prettier@3.10.1: {}
+  prettier@3.10.2: {}
 
   quansync@1.0.0: {}
 
