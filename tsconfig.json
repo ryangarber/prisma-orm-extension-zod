@@ -17,7 +17,7 @@
 		"noImplicitReturns": true,
 		"noFallthroughCasesInSwitch": true,
 		"forceConsistentCasingInFileNames": true,
-		"skipLibCheck": true,
+		"skipLibCheck": false,
 		"declaration": true,
 		"declarationMap": true,
 		"sourceMap": true,

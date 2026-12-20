@@ -16,15 +16,34 @@ if (postgresVersion !== toolchainVersion) {
   );
 }
 
-if (packageJson.peerDependencies?.["@prisma/orm-postgres"] !== postgresVersion) {
-  const oldVersion = packageJson.peerDependencies?.["@prisma/orm-postgres"];
-  
-  packageJson.peerDependencies ??= {};
-  packageJson.peerDependencies["@prisma/orm-postgres"] = postgresVersion;
+const prismaPeers = Object.keys(packageJson.peerDependencies ?? {}).filter((key) =>
+  key.startsWith("@prisma/orm-"),
+);
+const prismaDevs = Object.keys(packageJson.devDependencies ?? {}).filter((key) =>
+  key.startsWith("@prisma/orm-"),
+);
+const outdatedPeer = prismaPeers.find(
+  (key) => packageJson.peerDependencies[key] !== postgresVersion,
+);
+const outdatedDev = prismaDevs.find(
+  (key) => packageJson.devDependencies[key] !== postgresVersion,
+);
+
+if (outdatedPeer || outdatedDev) {
+  const oldVersion = outdatedPeer
+    ? packageJson.peerDependencies[outdatedPeer]
+    : undefined;
+
+  for (const key of prismaPeers) {
+    packageJson.peerDependencies[key] = postgresVersion;
+  }
+  for (const key of prismaDevs) {
+    packageJson.devDependencies[key] = postgresVersion;
+  }
   const indent = /^\t/m.test(source) ? "\t" : "  ";
   writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, indent)}\n`);
-  console.log(`Updated package.json to use @prisma/orm-postgres@${postgresVersion}.`);
-  
+  console.log(`Updated package.json to use Prisma @prisma/orm-*@${postgresVersion}.`);
+
   if (oldVersion) {
     const readmePath = new URL("../../README.md", import.meta.url);
     const readme = readFileSync(readmePath, "utf8");

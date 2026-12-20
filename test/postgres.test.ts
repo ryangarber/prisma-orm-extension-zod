@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { defineConfig } from "@prisma/orm-postgres/config";
-import { executeContractEmit } from "@prisma/orm-toolchain/cli/control-api";
+import { createControlClient } from "@prisma/orm-toolchain/cli/control-api";
 import { zPlainDateTime } from "temporal-zod";
 import { z } from "zod";
 import {
@@ -64,14 +64,25 @@ namespace ${schema} {
 }
 `,
 			);
-			const result = await executeContractEmit({
-				config: defineConfig({
-					contract: join(directory, "contract.prisma"),
-					extensions: [extension.control],
-				}),
-				cwd: process.cwd(),
+			const config = defineConfig({
+				contract: join(directory, "contract.prisma"),
+				extensions: [extension.control],
 			});
-			const contract = JSON.parse(await readFile(result.files.json, "utf8"));
+			if (!config.contract?.output || !config.contract.typesModule)
+				throw new Error("Expected contract output and typesModule from config");
+			const result = await createControlClient(config).emit({
+				contractConfig: {
+					source: config.contract.source,
+					output: config.contract.output,
+					typesModule: config.contract.typesModule,
+				},
+			});
+			if (!result.ok) throw new Error(result.failure.summary);
+			await writeFile(
+				join(directory, "contract.json"),
+				result.value.contractJson,
+			);
+			const contract = JSON.parse(result.value.contractJson);
 			expect(
 				contract.storage.namespaces[schema].entries.table.users.columns.profile
 					.dataType,
@@ -108,7 +119,7 @@ try {
   assert.equal(row.dateTime.toString(), dateTime.toString());
   assert.ok(row.date instanceof Date);
   assert.equal(row.date.getTime(), createdAt.getTime());
-  await users.where({ id: "data" }).update({ data, dateTime, date: createdAt });
+  await users.where({ id: "data" }).updateFirst({ data, dateTime, date: createdAt });
   assert.deepEqual((await users.where({ id: "data" }).first()).data, row.data);
   await assert.rejects(async () => users.create({ id: "invalid", profile: { name: "Bad", age: 42 }, optional: null }));
 } finally { await db.close(); }

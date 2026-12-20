@@ -8,8 +8,15 @@ import {
 } from "@prisma/orm-framework/components/codec";
 import type { JsonValue } from "@prisma/orm-framework/contract/types";
 import { PostgresCodecDescriptor } from "@prisma/orm-target-postgres/target/codec-descriptor";
-import { postgresCodecRegistry } from "@prisma/orm-target-postgres/target/codecs";
-import { pgJsonb } from "@prisma/orm-target-postgres/target/data-types";
+import { PG_JSONB_CODEC_ID } from "@prisma/orm-target-postgres/target/codec-ids";
+import {
+	assemblePostgresCodecRegistryWithBuiltins,
+	type PgJsonbDescriptor,
+} from "@prisma/orm-target-postgres/target/codecs";
+import {
+	pgJsonb,
+	postgresDataTypes,
+} from "@prisma/orm-target-postgres/target/data-types";
 import { z } from "zod";
 import {
 	type $ZodType,
@@ -21,10 +28,16 @@ import {
 import { hydrationSchema } from "./hydration";
 import type { ZodSchema } from "./schema";
 
-const jsonbDescriptor = postgresCodecRegistry.descriptorFor("pg/jsonb@1");
+const dataTypeIds = new Set<string>(postgresDataTypes.map((t) => t.id));
+
+const jsonbDescriptor = assemblePostgresCodecRegistryWithBuiltins([], {
+	has: (id) => dataTypeIds.has(id),
+}).descriptorFor(PG_JSONB_CODEC_ID) as PgJsonbDescriptor | undefined;
+
 if (!jsonbDescriptor)
 	throw new Error("Prisma PostgreSQL JSONB codec is unavailable");
-const jsonb = jsonbDescriptor.factory(undefined)({ name: "zod/json" });
+
+const jsonb = jsonbDescriptor.factory()({ name: "zod/json" });
 
 /**
  * A value as `jsonb` can hold it. PostgreSQL text can't hold NUL, so `jsonb`
@@ -94,7 +107,7 @@ export class ZodCodec<S extends $ZodType> extends CodecImpl<
 	private readonly readSchema: $ZodType;
 	async toWire(value: input<S>): Promise<string> {
 		await parseAsync(this.binding.schema, value);
-		return jsonb.toWire(toStorable(value), {}) as Promise<string>;
+		return jsonb.toWire(toStorable(value) as JsonValue, {});
 	}
 	async fromWire(wire: string | JsonValue): Promise<output<S>> {
 		const value = await jsonb.fromWire(wire, {});
@@ -102,7 +115,7 @@ export class ZodCodec<S extends $ZodType> extends CodecImpl<
 	}
 	toDataTypeValue(value: input<S>): DataTypeValue {
 		parse(this.binding.schema, value);
-		return jsonb.toDataTypeValue(toStorable(value));
+		return jsonb.toDataTypeValue(toStorable(value) as JsonValue);
 	}
 	fromDataTypeValue(value: DataTypeValue): output<S> {
 		return parse(this.readSchema, value.value) as output<S>;

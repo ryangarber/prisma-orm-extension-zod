@@ -1,5 +1,10 @@
 import { Temporal } from "ponyfill-temporal";
-import { type $ZodType, type $ZodTypes, util } from "zod/v4/core";
+import {
+	type $ZodType,
+	type $ZodTypes,
+	globalRegistry,
+	util,
+} from "zod/v4/core";
 
 const temporalClasses = {
 	"Temporal.Instant": Temporal.Instant,
@@ -12,6 +17,57 @@ const temporalClasses = {
 	"Temporal.Duration": Temporal.Duration,
 };
 
+const temporalSamples = [
+	[Temporal.Instant, Temporal.Instant.from("2026-01-01T00:00:00Z")],
+	[Temporal.PlainDate, Temporal.PlainDate.from("2026-01-01")],
+	[Temporal.PlainDateTime, Temporal.PlainDateTime.from("2026-01-01T00:00:00")],
+	[Temporal.PlainMonthDay, Temporal.PlainMonthDay.from("01-01")],
+	[Temporal.PlainTime, Temporal.PlainTime.from("00:00:00")],
+	[Temporal.PlainYearMonth, Temporal.PlainYearMonth.from("2026-01")],
+	[
+		Temporal.ZonedDateTime,
+		Temporal.ZonedDateTime.from("2026-01-01T00:00:00+00:00[UTC]"),
+	],
+	[Temporal.Duration, Temporal.Duration.from("PT0S")],
+] as const;
+
+function temporalClassForMetadata(
+	meta: Record<string, unknown> | undefined,
+	schema: $ZodType,
+): unknown {
+	if (!meta) return undefined;
+	// biome-ignore lint/complexity/useLiteralKeys: index signature
+	const id = meta["id"];
+	if (typeof id === "string" && Object.hasOwn(temporalClasses, id)) {
+		return temporalClasses[id as keyof typeof temporalClasses];
+	}
+	// temporal-zod >=1.0 clones instance schemas with .meta({ type: "string", pattern }),
+	// clears _zod.parent, and omits `id` from *Instance schemas to avoid duplicate $defs.
+	const def = (schema as $ZodTypes)._zod.def;
+	if (
+		// biome-ignore lint/complexity/useLiteralKeys: index signature
+		meta["type"] === "string" &&
+		// biome-ignore lint/complexity/useLiteralKeys: index signature
+		typeof meta["pattern"] === "string" &&
+		def.type === "custom" &&
+		typeof def.fn === "function"
+	) {
+		try {
+			if (def.fn("")) return undefined;
+			let matched: unknown;
+			for (const [cls, sample] of temporalSamples) {
+				if (!def.fn(sample)) continue;
+				if (matched !== undefined) return undefined;
+				matched = cls;
+			}
+			return matched;
+		} catch {
+			return undefined;
+		}
+	}
+	return undefined;
+}
+
 function constructorFor(schema: $ZodType): unknown {
 	for (
 		let current: $ZodType | undefined = schema;
@@ -23,15 +79,16 @@ function constructorFor(schema: $ZodType): unknown {
 		if (cls) return cls;
 		// temporal-zod's annotated instance schemas expose their type here after cloning.
 		const json = current._zod.toJSONSchema?.();
-		if (
-			json &&
-			typeof json === "object" &&
-			"id" in json &&
-			typeof json.id === "string" &&
-			Object.hasOwn(temporalClasses, json.id)
-		) {
-			return temporalClasses[json.id as keyof typeof temporalClasses];
-		}
+		const fromJson =
+			json && typeof json === "object"
+				? temporalClassForMetadata(json as Record<string, unknown>, current)
+				: undefined;
+		if (fromJson) return fromJson;
+		const fromRegistry = temporalClassForMetadata(
+			globalRegistry.get(current) as Record<string, unknown> | undefined,
+			current,
+		);
+		if (fromRegistry) return fromRegistry;
 	}
 	return undefined;
 }

@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { typescriptContract } from "@prisma/orm-family-sql/contract-ts/config-types";
 import { defineConfig } from "@prisma/orm-postgres/config";
 import { defineContract } from "@prisma/orm-postgres/contract-builder";
-import { executeContractEmit } from "@prisma/orm-toolchain/cli/control-api";
+import { createControlClient } from "@prisma/orm-toolchain/cli/control-api";
 import {
 	createZodExtension,
 	defineZodSchema,
@@ -42,8 +42,8 @@ model User {
 }
 `,
 			);
-			const result = await executeContractEmit({
-				config: defineConfig({
+			const result = await emitContract(
+				defineConfig({
 					contract:
 						format === "prisma"
 							? join(directory, "contract.prisma")
@@ -51,9 +51,14 @@ model User {
 					output: directory,
 					extensions: [extension.control],
 				}),
-				cwd: process.cwd(),
-			});
-			const dts = (await readFile(result.files.dts, "utf8"))
+			);
+			expect(result.ok).toBe(true);
+			if (!result.ok) throw new Error(result.failure.summary);
+			await writeFile(
+				join(directory, "contract.d.ts"),
+				result.value.contractDts,
+			);
+			const dts = result.value.contractDts
 				.replaceAll("'", '"')
 				.replace(/\s+/g, " ");
 			expect(dts).toContain(
@@ -108,6 +113,19 @@ export type Output = Assert<Equal<StorageColumnTypes["public"]["users"]["profile
 	20_000,
 );
 
+function emitContract(config: ReturnType<typeof defineConfig>) {
+	const contract = config.contract;
+	if (!contract?.output || !contract.typesModule)
+		throw new Error("Expected contract output and typesModule from config");
+	return createControlClient(config).emit({
+		contractConfig: {
+			source: contract.source,
+			output: contract.output,
+			typesModule: contract.typesModule,
+		},
+	});
+}
+
 function extensionFor<
 	const S extends Readonly<
 		Record<string, import("../src/core/schema").ZodSchema>
@@ -144,19 +162,19 @@ model User {
 }
 `,
 		);
-		const emission = executeContractEmit({
-			config: defineConfig({
+		const result = await emitContract(
+			defineConfig({
 				contract: join(directory, "contract.prisma"),
 				extensions: [extension.control],
 			}),
-			cwd: process.cwd(),
-		});
+		);
 		if (!valid) {
-			await expect(emission).rejects.toThrow();
+			expect(result.ok).toBe(false);
 			return;
 		}
-		const result = await emission;
-		const contract = JSON.parse(await readFile(result.files.json, "utf8"));
+		expect(result.ok).toBe(true);
+		if (!result.ok) throw new Error(result.failure.summary);
+		const contract = JSON.parse(result.value.contractJson);
 		const column =
 			contract.storage.namespaces.public.entries.table.users.columns.profile;
 		expect(column.nullable).toBe(true);
