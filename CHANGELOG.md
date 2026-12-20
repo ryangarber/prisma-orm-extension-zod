@@ -1,3 +1,9 @@
+## v0.4.1 (2026-12-20)
+
+### Other
+
+- **deps:** upgrade prisma to v8.0.0-rc.29 ([79f2d9f](https://github.com/ryangarber/prisma-orm-extension-zod/commit/79f2d9ffe5312e5bd1b50f19c1ba58ed6530a8eb))
+
 ## v0.4.0 (2026-12-04)
 
 ### Breaking Changes
