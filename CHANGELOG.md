@@ -1,3 +1,10 @@
+## v0.4.4 (2026-12-23)
+
+### Other
+
+- unpin typescript, temporal-zod ([237ea28](https://github.com/ryangarber/prisma-orm-extension-zod/commit/237ea28d67a7a7141f92b0407c015c3949cf42ac))
+- rewrite readme ([237ea28](https://github.com/ryangarber/prisma-orm-extension-zod/commit/237ea28d67a7a7141f92b0407c015c3949cf42ac))
+
 ## v0.4.3 (2026-12-23)
 
 ### Other
