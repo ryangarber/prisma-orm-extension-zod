@@ -1,11 +1,11 @@
 # Prisma 8 Zod extension
 
-Zod 4 validation and separate write/read types for PostgreSQL `jsonb` columns, based on Prisma's official Arktype extension. Currently `@prisma/orm-postgres@8.0.0-rc.29`.
+Zod 4 validation and separate write/read types for PostgreSQL `jsonb` columns, based on Prisma's official Arktype extension. Currently `@prisma/orm-postgres@8.0.0-rc.30`.
 
 ```sh
-pnpm add prisma-orm-extension-zod zod @prisma/orm-postgres@8.0.0-rc.29 \
-  @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-family-sql@8.0.0-rc.29 \
-  @prisma/orm-target-postgres@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29
+pnpm add prisma-orm-extension-zod zod @prisma/orm-postgres@8.0.0-rc.30 \
+  @prisma/orm-framework@8.0.0-rc.30 @prisma/orm-family-sql@8.0.0-rc.30 \
+  @prisma/orm-target-postgres@8.0.0-rc.30 @prisma/orm-toolchain@8.0.0-rc.30
 ```
 
 Since Prisma 8.0.0-rc.26, the extension's peer dependencies are the platform packages (`@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres`), and an application lists them beside `@prisma/orm-postgres` at the same version, as Prisma's own upgrade guide requires.
@@ -45,6 +45,12 @@ Earlier versions wrote this as `zod.Json("Profile")`. Prisma 8.0.0-rc.26 refuses
 
 ```prisma
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 model User {
   id      String @id @onCreate(uuid())
   profile zod.Profile
@@ -70,11 +76,18 @@ Prisma DSL optional fields (`zod.Profile?`) and reusable aliases in `types {}` a
 
 ```ts
 // contract.ts
-import { defineContract } from "@prisma/orm-postgres/contract-builder";
+import {
+  defineContract,
+  postgres18,
+  postgresDriver,
+} from "@prisma/orm-postgres/contract-builder";
 import { zodExtension } from "./zod-extension";
 
 export const contract = defineContract(
-  { extensions: { zod: zodExtension.pack } },
+  {
+    requiredCapabilities: [...postgres18, ...postgresDriver],
+    extensions: { zod: zodExtension.pack },
+  },
   ({ field, model, gen, type }) => ({
     models: {
       User: model("User", {

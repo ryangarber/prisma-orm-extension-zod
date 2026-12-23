@@ -3,7 +3,11 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { typescriptContract } from "@prisma/orm-family-sql/contract-ts/config-types";
 import { defineConfig } from "@prisma/orm-postgres/config";
-import { defineContract } from "@prisma/orm-postgres/contract-builder";
+import {
+	defineContract,
+	postgres18,
+	postgresDriver,
+} from "@prisma/orm-postgres/contract-builder";
 import { createControlClient } from "@prisma/orm-toolchain/cli/control-api";
 import {
 	createZodExtension,
@@ -18,7 +22,10 @@ it.each(["ts", "prisma"])(
 			Profile: defineZodSchema(Profile),
 		});
 		const contract = defineContract(
-			{ extensions: { zod: extension.pack } },
+			{
+				requiredCapabilities: [...postgres18, ...postgresDriver],
+				extensions: { zod: extension.pack },
+			},
 			({ field, model, gen, type }) => ({
 				models: {
 					User: model("User", {
@@ -35,6 +42,10 @@ it.each(["ts", "prisma"])(
 			await writeFile(
 				join(directory, "contract.prisma"),
 				`// use prisma-8
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 model User {
   id String @id @onCreate(uuid())
   profile zod.Profile
@@ -152,6 +163,10 @@ it.each([
 		await writeFile(
 			join(directory, "contract.prisma"),
 			`// use prisma-8
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 types {
   ProfileJson = zod.Profile
 }

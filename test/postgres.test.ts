@@ -48,6 +48,10 @@ it.skipIf(!databaseUrl)(
 			await writeFile(
 				join(directory, "contract.prisma"),
 				`// use prisma-8
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 types {
   ProfileJson = zod.Profile
 }
